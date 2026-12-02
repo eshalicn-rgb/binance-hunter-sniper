@@ -85,12 +85,12 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 
 /* Row heights — flexible, responsive */
 .main .grid.r0{grid-template-columns:repeat(12,minmax(0,1fr));flex:0 0 auto}
-.main .grid.r1{grid-template-columns:repeat(12,minmax(0,1fr));height:20%;min-height:0}
-.main .grid.r2{grid-template-columns:repeat(12,minmax(0,1fr));height:32%;min-height:0}
+.main .grid.r1{grid-template-columns:repeat(12,minmax(0,1fr));min-height:0}
+.main .grid.r2{grid-template-columns:repeat(12,minmax(0,1fr));min-height:0}
 .main .grid.r2 > .grid{display:grid;min-height:0;height:100%;overflow:hidden;gap:6px}
-.main .grid.r3{grid-template-columns:repeat(12,minmax(0,1fr));height:13%;min-height:0}
-.main .grid.r4{grid-template-columns:repeat(12,minmax(0,1fr));height:12%;min-height:0}
-.main .grid.r5{grid-template-columns:1fr 1fr;height:10%;min-height:0}
+.main .grid.r3{grid-template-columns:repeat(12,minmax(0,1fr));min-height:0}
+.main .grid.r4{grid-template-columns:repeat(12,minmax(0,1fr));min-height:0}
+.main .grid.r5{grid-template-columns:1fr 1fr;min-height:0}
 
 /* Column spans */
 .r0>:nth-child(1){grid-column:span 12}
@@ -100,30 +100,33 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 .r4>:nth-child(1){grid-column:span 4}.r4>:nth-child(2){grid-column:span 4}.r4>:nth-child(3){grid-column:span 4}
 .r5>:nth-child(1){grid-column:span 1}.r5>:nth-child(2){grid-column:span 1}
 
-/* Responsive breakpoints — stacked panels on mobile */
-@media(max-width:1180px){
-  .r1>:nth-child(1){grid-column:span 4!important}
-  .r1>:nth-child(2){grid-column:span 4!important}
-  .r1>:nth-child(3){grid-column:span 4!important}
-  .r2>:nth-child(1){grid-column:span 7!important}
-  .r2>:nth-child(2){grid-column:span 5!important}
+/* Responsive — tablet portrait */
+@media(max-width:1024px){
+  .main .grid>*{grid-column:span 12!important}
+  .r1>:nth-child(1){grid-column:span 4!important}.r1>:nth-child(2){grid-column:span 4!important}.r1>:nth-child(3){grid-column:span 4!important}
+  .r2>:nth-child(1){grid-column:span 7!important}.r2>:nth-child(2){grid-column:span 5!important}
   .r3>*,.r4>*{grid-column:span 4!important}
   .r5>*{grid-column:span 12!important}
-  .main .grid.r1{height:24%!important}
-  .main .grid.r2{height:34%!important}
-  .main .grid.r3{height:13%!important}
-  .main .grid.r4{height:11%!important}
-  .main .grid.r5{height:8%!important}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .kpi .v{font-size:15px}
+  .hdr{padding:0 12px;min-height:48px}
+  .brand .t{font-size:18px}
+  .brand svg{width:28px;height:28px}
+  #clk{font-size:15px}
+  #acct{max-width:200px}
+  .pp{flex:0 0 160px;padding:5px}
+  .pp .sc{font-size:12px}
 }
-@media(max-width:900px){
-  .main .grid>*{grid-column:span 12!important}
-  .main .grid.r1{height:26%!important}
-  .main .grid.r2{height:34%!important}
-  .main .grid.r3{height:12%!important}
-  .main .grid.r4{height:10%!important}
-  .main .grid.r5{height:8%!important}
+
+/* Tablet landscape + tall phones — stop fixed heights pushing past 100vh */
+@media(max-width:1024px) and (orientation:landscape){
+  .main .grid.r1,.main .grid.r2,.main .grid.r3,.main .grid.r4,.main .grid.r5{min-height:auto}
+  .kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  .kpi .v{font-size:12px}
+  .panel.spot>.ph{flex-wrap:nowrap}
 }
-@media(max-width:480px){
+/* Mobile portrait */
+@media(max-width:600px){
   .main .grid>*{grid-column:span 12!important}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .kpi .v{font-size:14px}
@@ -132,7 +135,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
   .brand svg{width:26px;height:26px}
   #clk{font-size:14px}
   #acct{display:none}
-  .pp{flex:0 0 170px;padding:5px}
+  .pp{flex:0 0 160px;padding:5px}
   .pp .sc{font-size:13px}
   .plan{grid-template-columns:1fr}
   .plan .pc.wide{grid-column:span 1}
@@ -161,41 +164,6 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 
 .main .grid > .panel{flex:1;min-height:0}
 
-/* Tablets portrait (768px) */
-@media(max-width:768px){
-  .main .grid.r1{height:24%!important}
-  .main .grid.r2{height:34%!important}
-  .main .grid.r3{height:13%!important}
-  .main .grid.r4{height:11%!important}
-  .main .grid.r5{height:8%!important}
-  .r1>:nth-child(1){grid-column:span 4!important}
-  .r1>:nth-child(2){grid-column:span 4!important}
-  .r1>:nth-child(3){grid-column:span 4!important}
-  .r2>:nth-child(1){grid-column:span 7!important}
-  .r2>:nth-child(2){grid-column:span 5!important}
-  .r3>*,.r4>*{grid-column:span 4!important}
-  .r5>*{grid-column:span 12!important}
-  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-  .pp{flex:0 0 185px}
-}
-
-/* Laptops / small desktops (1024px) */
-@media(max-width:1024px){
-  .main .grid.r1{height:24%!important}
-  .main .grid.r2{height:34%!important}
-  .main .grid.r3{height:13%!important}
-  .main .grid.r4{height:11%!important}
-  .main .grid.r5{height:8%!important}
-  .r1>:nth-child(1){grid-column:span 3!important}
-  .r1>:nth-child(2){grid-column:span 6!important}
-  .r1>:nth-child(3){grid-column:span 3!important}
-  .r2>:nth-child(1){grid-column:span 7!important}
-  .r2>:nth-child(2){grid-column:span 5!important}
-  .r3>*,.r4>*{grid-column:span 4!important}
-  .r5>*{grid-column:span 12!important}
-  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-}
-
 /* Touch targets and platform polish (all mobile) */
 @media(pointer:coarse){
   button{min-height:38px;padding:8px 14px;font-size:11px}
@@ -209,15 +177,18 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 }
 
 /* Landscape phones — prevent squishing */
-@media(max-height:500px) and (orientation:landscape){
-  .main .grid.r1{height:22%!important}
-  .main .grid.r2{height:30%!important}
-  .main .grid.r3{height:14%!important}
-  .main .grid.r4{height:12%!important}
-  .main .grid.r5{height:10%!important}
+@media(max-height:520px) and (orientation:landscape){
+  .main .grid.r1,.main .grid.r2,.main .grid.r3,.main .grid.r4,.main .grid.r5{min-height:auto}
   .kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important}
   .kpi .v{font-size:12px}
-  .pp{flex:0 0 150px;padding:4px}
+  .kpi .l{font-size:7.5px}
+  .pp{flex:0 0 140px;padding:4px}
+  .pp .sc{font-size:11px}
+  .chartbox{min-height:150px}
+  .panel.spot>.chartbox{min-height:150px}
+  #tvBox{min-height:150px}
+  .fw{grid-template-columns:70px 40px 1fr 50px 50px;font-size:10px}
+  .tbl{font-size:10px}
 }
 
 /* Reduce motion for accessibility */

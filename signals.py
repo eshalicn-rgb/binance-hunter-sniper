@@ -36,7 +36,13 @@ FEE_ROUND_TRIP = 0.20     # taker fee paid twice, in % — a replay that ignores
 # --- trade-plan envelope: the four numbers that make a signal tradable -------
 RISK_PER_TRADE = 0.02     # fraction of the balance risked on one entry (2%, matches .env)
 MAX_POSITIONS = 3         # size is capped to an even balance slice
-PLAN_MIN_RR = 2.0         # a plan below this reward:risk is not worth hunting (2:1 min for ~30% win rate)
+# Reward:risk floor. Read from PLAN_MIN_RR env so it can be tuned without a code
+# edit (matches app.py's same-name setting). Below this, a plan is not tradable.
+_PLANT_MIN_RR_ENV = os.environ.get("PLAN_MIN_RR", "")
+try:
+    PLAN_MIN_RR = float(_PLANT_MIN_RR_ENV) if _PLANT_MIN_RR_ENV else 2.0
+except (TypeError, ValueError):
+    PLAN_MIN_RR = 2.0
 TRAIL_AT_R = 0.7          # "eat and leave": arm the trail early, don't wait for +1R
 TP_R = (1.0, 2.2, 3.5)    # scalp targets in R — tp2 at 2.2R clears PLAN_MIN_RR=2.0, improves expectancy
 TRAIL_ATR_MULT = 0.6      # follow 0.6xATR behind the high
