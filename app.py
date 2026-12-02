@@ -38,7 +38,10 @@ import altfins
 import alertbook
 import pregainers
 import regime
-import notion_journal as nj
+try:
+    import notion_journal as nj
+except Exception:
+    nj = None
 try:
     import tgtools as tgtools_mod
 except Exception as _tgt_exc:          # inbound tools must never block boot
