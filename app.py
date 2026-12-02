@@ -157,6 +157,13 @@ SWEEP_MIN_QUOTE = _envi("HUNTER_SWEEP_MIN_QUOTE", 50000)  # min 24h quote volume
 MARKET_SHOW = _envi("HUNTER_MARKET_SHOW", 800)       # ranked market rows exposed to the dashboard
 DEEP_KLINES = _envi("HUNTER_DEEP_KLINES", 240)       # 1m bars pulled per deep-scan symbol (drives Fib/Gann structure)
 DEAD_MIN_TRADES = _envi("HUNTER_DEAD_MIN_TRADES", 100)     # fewer than this in 24h = dead market, never hunted
+
+def _envf(name, default):
+    try:
+        return float(os.environ.get(name, "") or default)
+    except Exception:
+        return float(default)
+
 CATALYST_RISK = _envf("CATALYST_RISK", 0.06)         # catalyst entries risk less than flow entries (6% vs 10%)
 PREPUMP_ENTRY = _envf("PREPUMP_ENTRY", 30)           # pre-pump score required by the early (before-the-move) path
 PREPUMP_RISK = _envf("PREPUMP_RISK", 0.05)           # earliest, least-certain path, so it risks the least
@@ -193,11 +200,6 @@ BNB_FEE_DISCOUNT = 0.25   # 25% effective fee discount when fees are paid with B
 # Calibrated to the scorers' real range (the old 80/3.0 bars were above anything
 # the market printed, which is why the hunter took zero trades in 47h). Still a
 # real momentum burst — volume + acceleration + one-sided flow + bullish structure.
-def _envf(name, default):
-    try:
-        return float(os.environ.get(name, "") or default)
-    except Exception:
-        return float(default)
 
 
 # Gates are tunable from .env so the signal feed can be widened without a code
