@@ -610,7 +610,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 
 /* ==================== RESPONSIVE ALL SCREENS ==================== */
 
-/* Tablet/desktop fine-tuning — rows grow with content, never push past 100vh */
+/* Tablet/desktop fine-tuning — rows grow with content, never push past 100vh (redeploy) */
 @media(min-width:1025px){
   .main .grid.r1,.main .grid.r2,.main .grid.r3,.main .grid.r4,.main .grid.r5{min-height:auto}
   .panel.spot>.ph{gap:10px}
