@@ -610,13 +610,9 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 
 /* ==================== RESPONSIVE ALL SCREENS ==================== */
 
-/* Tablet/desktop fine-tuning — row heights reduced so gaps don't push past 100% */
+/* Tablet/desktop fine-tuning — rows grow with content, never push past 100vh */
 @media(min-width:1025px){
-  .main .grid.r1{height:20%}
-  .main .grid.r2{height:32%}
-  .main .grid.r3{height:13%}
-  .main .grid.r4{height:12%}
-  .main .grid.r5{height:10%}
+  .main .grid.r1,.main .grid.r2,.main .grid.r3,.main .grid.r4,.main .grid.r5{min-height:auto}
   .panel.spot>.ph{gap:10px}
   .panel.spot>.ph .tfbar{margin-left:8px}
   .panel.spot>.ph .srcbar{margin-left:8px}
