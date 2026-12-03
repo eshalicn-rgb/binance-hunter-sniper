@@ -2800,6 +2800,13 @@ def enter():
                 return jsonify({"error": why})
     return jsonify({"error": "Symbol not found in watchlist"})
 
+@app.route('/health')
+def health():
+    """Readiness probe - returns 200 only when hunter is running."""
+    if not hunter.running or not hunter.watchlist:
+        return jsonify({"status": "starting", "running": hunter.running}), 503
+    return jsonify({"status": "ready", "running": True})
+
 @app.route('/api/status')
 def api_status():
     light = request.args.get("light") == "1"

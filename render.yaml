@@ -90,5 +90,5 @@ services:
       name: hunter-data
       mountPath: /app
       sizeGB: 1
-    healthCheckPath: /api/status
+    healthCheckPath: /health
     autoDeploy: true
