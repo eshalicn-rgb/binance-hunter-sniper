@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+<div class="app-shell">
 
 <!-- ================= HEADER ================= -->
 <div class="hdr">
@@ -134,7 +135,7 @@
         <span class="meta">Binance real-time <b id="chartTfNote">1m</b> kline stream · last <span id="chartPx" class="gold">—</span> · <span id="chartSrc" class="dim2">binance ws</span></span>
       </div>
     </div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;padding:0">
+    <div class="grid" style="grid-template-columns:1fr 1fr;padding:0;gap:6px;min-height:0">
       <div class="panel" id="p_orderbook">
         <div class="ph"><h2>Order Book</h2><span class="meta" id="obSymT">—</span></div>
         <div class="scroll ob" id="obBody"><div class="empty">no symbol</div></div>
@@ -224,5 +225,6 @@
   </div>
 </div>
 <script src="/static/js/dashboard.js"></script>
+</div>
 </body>
 </html>
