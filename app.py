@@ -61,6 +61,8 @@ def _load_env():
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
                     k, v = line.split("=", 1)
+                    # Strip inline comments
+                    v = v.split("#")[0].strip()
                     os.environ.setdefault(k.strip(), v.strip())
 
 _load_env()
@@ -874,7 +876,8 @@ class Hunter:
         self._radar_ts = 0.0
         self.firstmove_entries = 0
         # --- market regime gate: RISK_OFF stands the hunter down (risk control only)
-        self.regime = regime.RegimeGate()
+        # block_on_risk_off=False allows hunting regardless of regime (for testing/aggressive mode)
+        self.regime = regime.RegimeGate(block_on_risk_off=False)
         self._regime_ts = 0.0
         # --- risk management state: the envelope that bounds the damage while live
         self.day_key = self._day_key()
@@ -1100,7 +1103,8 @@ class Hunter:
             self.refresh_trading_symbols()
             have = {r["symbol"] for r in scan_rows}
             extra = 0
-            for c in self.radar.tradeable(self.trading_set or None, FIRSTMOVE_MIN, 40):
+            firstmove_min = int(self._eff_gate("FIRSTMOVE_MIN", FIRSTMOVE_MIN))
+            for c in self.radar.tradeable(self.trading_set or None, firstmove_min, 40):
                 sym = c.get("pair")
                 if sym and sym not in have and sym in (self.trading_set or set()):
                     t = tmap.get(sym)
@@ -1472,8 +1476,9 @@ class Hunter:
         """
         row = analysis.get("radar") or {}
         score = float(row.get("pregain") or 0)
-        if score < FIRSTMOVE_MIN:
-            return False, f"Radar too weak: {score:.0f} (need {FIRSTMOVE_MIN})"
+        firstmove_min = self._eff_gate("FIRSTMOVE_MIN", FIRSTMOVE_MIN)
+        if score < firstmove_min:
+            return False, f"Radar too weak: {score:.0f} (need {firstmove_min:.0f})"
         vr = float(analysis.get("volume_ratio", 0) or 0)
         if vr < FIRSTMOVE_MIN_VOL:
             return False, f"Radar blocked — volume not arriving ({vr:.1f}x)"
@@ -1567,19 +1572,19 @@ class Hunter:
 
         NEUTRAL / choppy market → wider gates (catch early moves before they print).
         RISK_ON → slightly tighter gates (quality over quantity).
-        RISK_OFF should never reach here (allow_entries blocks it first).
+        RISK_OFF → same as NEUTRAL when block_on_risk_off=False (we're hunting anyway).
         """
         base = float(default)
         zone = self.regime.zone
         score = self.regime.score or 50.0
-        if zone == "RISK_ON":
+        # If regime block is disabled, treat RISK_OFF as NEUTRAL for gate widening
+        effective_zone = "NEUTRAL" if (zone == "RISK_OFF" and not self.regime.block_on_risk_off) else zone
+        if effective_zone == "RISK_ON":
             mult = 0.85   # tighter when trend is strong
-        elif zone == "NEUTRAL":
+        else:  # NEUTRAL or RISK_OFF (with block disabled)
             mult = 1.5    # wider when tape is quiet — catch the first move early
-        else:
-            mult = 1.25   # defensive fallback
         if name == "HUNT_MIN_SCORE":
-            return max(10, base * mult)
+            return max(10, base / mult)   # lower score bar when widening
         if name == "HUNT_MIN_VOL":
             return base / mult        # lower vol bar when widening
         if name == "HUNT_MIN_MOM":
@@ -1592,6 +1597,10 @@ class Hunter:
             return max(0.10, base / mult)
         if name == "HUNT_GATE_NEED":
             return max(0.10, base / mult)
+        if name == "PREPUMP_ENTRY":
+            return max(10, base / mult)   # lower pre-pump bar when widening
+        if name == "FIRSTMOVE_MIN":
+            return max(10, base / mult)   # lower radar bar when widening
         return base
 
     def should_enter(self, analysis):
@@ -1767,8 +1776,9 @@ class Hunter:
         """
         pp = analysis.get("prepump") or {}
         score = int(pp.get("score", 0) or 0)
-        if score < PREPUMP_ENTRY:
-            return False, f"Pre-pump too low: {score}/{PREPUMP_ENTRY}"
+        prepump_min = self._eff_gate("PREPUMP_ENTRY", PREPUMP_ENTRY)
+        if score < prepump_min:
+            return False, f"Pre-pump too low: {score}/{prepump_min:.0f}"
 
         symbol = analysis["symbol"]
         spread = analysis.get("spread_pct", 100)
@@ -2401,7 +2411,8 @@ class Hunter:
             sym = analysis.get("symbol", "?")
             pp = analysis.get("prepump") or {}
             pscore = int(pp.get("score", 0) or 0)
-            if pscore < PREPUMP_ENTRY:
+            prepump_min = self._eff_gate("PREPUMP_ENTRY", PREPUMP_ENTRY)
+            if pscore < prepump_min:
                 continue
             try:
                 swarm.register_signal("quant", symbol=sym, direction="BUY", score=pscore,
