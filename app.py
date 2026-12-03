@@ -3502,6 +3502,9 @@ if __name__ == "__main__":
     _t = _threading.Thread(target=_run_hunter, daemon=True, name="hunter-loop")
     _t.start()
     
+    # Wait briefly for hunter to complete first cycle so dashboard has data
+    time.sleep(2)
+    
     # Write PID file for start_all.bat detection
     try:
         with open(os.path.join(BOT, "hunter.pid"), "w") as f:
