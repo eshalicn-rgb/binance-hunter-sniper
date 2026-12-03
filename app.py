@@ -1207,6 +1207,11 @@ class Hunter:
                     "vp": st.get("vp"), "time": st.get("time"),
                     "reasons": st.get("reasons"),
                 }
+                # Also expose bullish tracking fields at top level for the gate
+                of["buy_ratio"] = st.get("buy_ratio")
+                of["bullish_bars"] = st.get("bullish_bars")
+                of["bullish_volume_bars"] = st.get("bullish_volume_bars")
+                of["total_bars"] = st.get("total_bars")
                 of["hunt_tf"] = st.get("tf") or "1m"
                 sc = int(st.get("score") or 0)
                 aligned = bool((st.get("align") or {}).get("aligned"))

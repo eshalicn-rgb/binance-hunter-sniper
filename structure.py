@@ -44,8 +44,15 @@ except Exception:                                    # pragma: no cover
 
 TIME_CYCLES = (30, 45, 60, 90, 144, 180, 270, 360)
 TIME_TOL = 3                 # bars either side of a Gann cycle that counts as "due"
-STRUCT_MIN = 62              # alignment score at or above this is an actionable bullish read
+STRUCT_MIN = 68              # alignment score at or above this is an actionable bullish read (raised from 62)
 CONFLICT_MIN = 55            # a structural cluster at or above this blocks the opposite way
+
+# Bullish-specific thresholds
+BULLISH_VOLUME_MIN = 1.2     # minimum volume ratio on bullish bars
+BULLISH_BUY_RATIO_MIN = 0.55 # minimum buy-side candle ratio (raised from 0.5)
+BULLISH_VP_POS_MIN = 0.15    # minimum VP position (price above value area low)
+BULLISH_TIME_SYM_TOL = 0.10  # tighter time symmetry tolerance
+BULLISH_MULTI_TF_BONUS = 8   # bonus when bullish on 2+ timeframes (raised from 6)
 
 
 def _f(x, d=0.0):
@@ -218,6 +225,15 @@ def structure(klines, lb=3):
         elif ups == 2:
             score += 6; reasons.append("higher lows x2")
 
+    # Bullish confidence metrics
+    br_closes = [_f(k[4]) for k in klines]
+    br_opens = [_f(k[1]) for k in klines]
+    n_br = len(br_closes)
+    up_bars = sum(1 for c, o in zip(br_closes, br_opens) if c >= o)
+    buy_ratio = up_bars / n_br if n_br else 0.5
+    bullish_bars = sum(1 for c, o in zip(br_closes, br_opens) if c > o)
+    bullish_volume_bars = sum(1 for b in klines if _f(b[4]) > _f(b[1]) and _f(b[5]) > _vol_avg(klines, 20))
+
     score = max(0.0, min(100.0, score))
     return {
         "state": state,
@@ -234,6 +250,11 @@ def structure(klines, lb=3):
         "price": round(price, 10),
         "score": int(round(score)),
         "reasons": reasons[:6],
+        # Bullish tracking
+        "buy_ratio": round(buy_ratio, 4),
+        "bullish_bars": bullish_bars,
+        "bullish_volume_bars": bullish_volume_bars,
+        "total_bars": n,
     }
 
 
@@ -496,11 +517,12 @@ def align(s, vp, tm, direction="BUY"):
     volume_ok = False
     if vp:
         if direction == "BUY":
-            volume_ok = vp["zone"] in ("above", "inside") and vp["pos"] >= 0.0
+            # Bullish: price above value area low, with minimum position
+            volume_ok = vp["zone"] in ("above", "inside") and vp["pos"] >= BULLISH_VP_POS_MIN
         else:
             volume_ok = vp["zone"] in ("below", "inside") and vp["pos"] <= 1.0
         if not volume_ok:
-            reasons.append("price %s value area" % vp["zone"])
+            reasons.append("price %s value area (pos %.2f)" % (vp["zone"], vp["pos"]))
         elif vp["zone"] == "above":
             reasons.append("price above value area")
         elif vp["zone"] == "below":
@@ -600,10 +622,68 @@ def hunt(symbol, klines, tf="1m"):
         inv = price - 2 * atr if atr else price * 0.95
 
     score = max(0.0, min(100.0, score))
+    
+    # Bullish confidence bonuses
+    s_dict = s or {}
+    br = s_dict.get("buy_ratio", 0.5)
+    bv = s_dict.get("bullish_volume_bars", 0)
+    tb = s_dict.get("total_bars", 1)
+    bullish_bar_pct = (bv / tb) if tb > 0 else 0
+    
+    # Bonus for strong buy-side candle ratio
+    if br >= 0.65:
+        score += 8
+        reasons.append("strong buy candles %.0f%%" % (br * 100))
+    elif br >= 0.55:
+        score += 4
+        reasons.append("buy candles %.0f%%" % (br * 100))
+    
+    # Bonus for bullish volume participation
+    if bullish_bar_pct >= 0.40:
+        score += 6
+        reasons.append("bullish vol bars %.0f%%" % (bullish_bar_pct * 100))
+    elif bullish_bar_pct >= 0.30:
+        score += 3
+        reasons.append("bullish vol bars %.0f%%" % (bullish_bar_pct * 100))
+    
+    # Bonus for bullish VP position
+    if vp and vp.get("pos", 0) >= 0.50:
+        score += 5
+        reasons.append("price in upper value area")
+    elif vp and vp.get("pos", 0) >= 0.25:
+        score += 2
+        reasons.append("price above value area mid")
+    
+    # Bonus for bullish patterns
+    if pats:
+        score += 0.24 * pats[0]["conf"]
+        reasons.append("%s %d%%" % (pats[0]["name"], pats[0]["conf"]))
+    
+    reasons += [r for r in al["reasons"] if r not in reasons][:2]
+
+    # measured move: trigger is the structural break, target the range projection
+    trig = tgt = inv = None
+    if s:
+        if s.get("bos") and s["bos"]["dir"] == "BULLISH":
+            trig = s["bos"]["level"]
+            base = s.get("last_low") or s["swing_lo"]
+            tgt = trig + (trig - base)
+            inv = base
+        elif s.get("last_high"):
+            trig = s["last_high"]
+            base = s.get("last_low") or s["swing_lo"]
+            tgt = trig + (trig - base)
+            inv = base
+    if (not trig or trig <= 0) and pats:
+        trig, tgt, inv = pats[0]["trigger"], pats[0]["target"], pats[0]["invalidation"]
+    if not inv or inv <= 0:
+        inv = price - 2 * atr if atr else price * 0.95
+
+    score = max(0.0, min(100.0, score))
     bullish = (not s or s["state"] != "DOWNTREND") and al["aligned"] and score >= STRUCT_MIN
     return {
         "symbol": symbol,
-        "timeframe": tf,                       # <- the timeframe this signal was hunted on
+        "timeframe": tf,
         "tf": tf,
         "price": round(price, 10),
         "state": (s or {}).get("state", "—"),
@@ -625,6 +705,10 @@ def hunt(symbol, klines, tf="1m"):
         "buy_ratio": round(buy_ratio, 4),
         "ta": ta_read,
         "reasons": reasons[:6],
+        # Bullish tracking for the gate
+        "bullish_bars": s.get("bullish_bars"),
+        "bullish_volume_bars": s.get("bullish_volume_bars"),
+        "total_bars": s.get("total_bars"),
     }
 
 
@@ -645,8 +729,8 @@ def bullish_gate(analysis, need=0.60, require_bullish_struct=False):
     """
     a = analysis or {}
     br = _f(a.get("buy_ratio", 0.5), 0.5)
-    if br <= need:
-        return False, "not bullish: buy_ratio %.2f (need >%.2f)" % (br, need), None
+    if br <= max(need, BULLISH_BUY_RATIO_MIN):
+        return False, "not bullish: buy_ratio %.2f (need >%.2f)" % (br, max(need, BULLISH_BUY_RATIO_MIN)), None
     t = a.get("ta") or {}
     if t.get("bias") == "SHORT":
         return False, "Fib/Gann SHORT %s/100 opposes BUY" % (t.get("score", ""),), None
@@ -656,6 +740,15 @@ def bullish_gate(analysis, need=0.60, require_bullish_struct=False):
     if require_bullish_struct and st and not st.get("bullish"):
         return False, ("structure not bullish (%s %s/100)"
                        % (st.get("state", "?"), st.get("score", ""))), None
+    # Bullish volume confirmation
+    bv = _f(a.get("bullish_volume_bars", 0), 0)
+    tb = _f(a.get("total_bars", 1), 1)
+    if tb > 0 and (bv / tb) < 0.30:
+        return False, "insufficient bullish volume bars: %.0f%% (need 30%%)" % (bv / tb * 100), None
+    # Bullish VP position
+    vp = a.get("vp") or {}
+    if vp and vp.get("pos", 0) < BULLISH_VP_POS_MIN:
+        return False, "price too low in value area: pos %.2f (need %.2f)" % (vp.get("pos", 0), BULLISH_VP_POS_MIN), None
     return True, "", "BUY"
 
 
