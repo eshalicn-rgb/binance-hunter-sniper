@@ -5,13 +5,90 @@ services:
     buildCommand: "pip install -r requirements.txt && apt-get update && apt-get install -y --no-install-recommends curl gnupg && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y --no-install-recommends nodejs && rm -rf /var/lib/apt/lists/*"
     startCommand: "python app.py"
     envVars:
+      # Render assigns PORT automatically; HUNTER_PORT must match it
       - key: HUNTER_PORT
         value: 10000
+      # Binance API credentials (set these in Render dashboard - sync: false)
       - key: BINANCE_API_KEY
         sync: false
       - key: BINANCE_API_SECRET
         sync: false
+      # Telegram bot for push notifications (set in Render dashboard)
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: TELEGRAM_PREPUMP_CHAT_ID
+        sync: false
+      # AltFins chart patterns (optional, set in Render dashboard)
+      - key: ALTFINS_API_KEY
+        sync: false
+      - key: ALTFINS_BASE
+        value: "https://altfins.com"
+      - key: ALTFINS_ENABLED
+        value: "1"
+      # Hunter Configuration
+      - key: HUNTER_START_BALANCE
+        value: "9.0"
+      - key: HUNTER_TARGET_BALANCE
+        value: "20.0"
+      - key: RISK_PER_TRADE
+        value: "0.02"
+      - key: MAX_POSITIONS
+        value: "3"
+      - key: HUNTER_LIVE_ORDERS
+        value: "0"
+      # Signal gates (tuned for more signals while maintaining quality)
+      - key: HUNT_MIN_SCORE
+        value: "38"
+      - key: HUNT_MIN_VOL
+        value: "1.2"
+      - key: HUNT_MIN_MOM
+        value: "0.6"
+      - key: HUNT_MIN_IMBAL
+        value: "0.40"
+      - key: HUNT_MAX_SPREAD
+        value: "0.6"
+      - key: HUNT_MIN_DEPTH
+        value: "6000"
+      - key: HUNT_GATE_NEED
+        value: "0.40"
+      # Pre-pump settings
+      - key: PREPUMP_MIN_DEPTH
+        value: "6000"
+      - key: PREPUMP_ENTRY
+        value: "32"
+      # First-Move Radar
+      - key: FIRSTMOVE_MIN
+        value: "35"
+      - key: FIRSTMOVE_MIN_VOL
+        value: "0.6"
+      # Timezone for bot windows/cards and dashboard clock
+      - key: HUNTER_TZ
+        value: "Asia/Riyadh"
+      # Market scanning configuration
+      - key: HUNTER_MARKET_SHOW
+        value: "800"
+      - key: HUNTER_SHORTLIST
+        value: "40"
+      - key: HUNTER_SWEEP_MIN_QUOTE
+        value: "50000"
+      - key: HUNTER_DEAD_MIN_TRADES
+        value: "100"
+      - key: HUNTER_FIRSTMOVE_INJECT
+        value: "20"
+      - key: HUNTER_DEEP_KLINES
+        value: "240"
+      - key: HUNTER_WATCH_MIN
+        value: "40"
+      - key: ENTRY_GUARD_SEC
+        value: "120"
+      # Binance API base (use US endpoint for non-US regions if needed)
+      - key: BINANCE_BASE
+        value: "https://api.binance.com"
     disk:
       name: hunter-data
       mountPath: /app
       sizeGB: 1
+    healthCheckPath: /api/status
+    autoDeploy: true
